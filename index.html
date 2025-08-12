@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>LearnSphere AI - Next-Gen E-Learning Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .gradient-bg {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .sidebar-link:hover {
+      @apply bg-white bg-opacity-10 border-l-4 border-purple-400;
+    }
+    .card-hover:hover {
+      @apply transform scale-105 transition-all duration-300 shadow-xl;
+    }
+  </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    // Mock Data
+    const mockUsers = {
+      student: { id: 1, name: "Abubakar Nasiru Almansur", role: "student", email: "abubakarnasirualmansur@gmail.com" },
+      teacher: { id: 2, name: "Dr. Hisham Tata", role: "teacher", email: "hishamsalisutata@gmail.com" },
+      admin: { id: 3, name: "Rufaidah Balarabe", role: "admin", email: "rufaidah@gmail.com" }
+    };
+
+    const mockCourses = [
+      { id: 101, title: "Advanced Web Development", code: "CS401", teacher: "Dr. Hisham Tata", progress: 75, enrolled: true },
+      { id: 102, title: "Machine Learning Fundamentals", code: "CS402", teacher: "Prof. Junaidu", progress: 45, enrolled: true },
+      { id: 103, title: "Database Systems", code: "CS301", teacher: "Dr. Khadijah", progress: 0, enrolled: false }
+    ];
+
+    const mockAssignments = [
+      { id: 201, title: "Software Engineering", course: "ITC3301", due: "2025-08-10", submitted: true, grade: 88 },
+      { id: 202, title: "Object oriented programming", course: "ITC3309", due: "2025-05-10", submitted: false, grade: null }
+    ];
+
+    const mockMessages = [
+      { id: 301, from: "Dr. Hisham Tata", subject: "Project Feedback", time: "2 hours ago", read: false },
+      { id: 302, from: "System", subject: "New Quiz Available", time: "1 day ago", read: true }
+    ];
+
+    const mockGrades = [
+      { course: "CS401", title: "Midterm Exam", score: 92, max: 100, feedback: "Excellent understanding of hooks!" },
+      { course: "CS401", title: "Lab 3", score: 85, max: 100, feedback: "Good work, improve error handling." }
+    ];
+
+    // Components
+    const Header = ({ user, onLogout }) => (
+      <header className="bg-gray-800 border-b border-purple-800 px-6 py-4 flex justify-between items-center">
+        <div className="flex items-center space-x-2">
+          <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center font-bold text-lg">
+            LS
+          </div>
+          <h1 className="text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
+            LearnSphere AI
+          </h1>
+        </div>
+        <div className="flex items-center space-x-4">
+          <button className="p-2 hover:bg-gray-700 rounded-full transition">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-5 5v-5zM9 7H4l5-5v5z" />
+            </svg>
+          </button>
+          <div className="text-sm text-gray-300">
+            {user.name} • <span className="text-purple-400 capitalize">{user.role}</span>
+          </div>
+          <button onClick={onLogout} className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg text-sm font-medium transition">
+            Logout
+          </button>
+        </div>
+      </header>
+    );
+
+    const Sidebar = ({ user, active, setActive }) => {
+      const studentLinks = [
+        { key: 'dashboard', label: 'Dashboard', icon: 'LayoutDashboard' },
+        { key: 'courses', label: 'My Courses', icon: 'BookOpen' },
+        { key: 'assignments', label: 'Assignments', icon: 'Clipboard' },
+        { key: 'grades', label: 'Grades', icon: 'Award' },
+        { key: 'messages', label: 'Messages', icon: 'MessageSquare' }
+      ];
+
+      const teacherLinks = [
+        ...studentLinks,
+        { key: 'create-course', label: 'Create Course', icon: 'PlusCircle' },
+        { key: 'grade-submissions', label: 'Grade Work', icon: 'FileCheck' }
+      ];
+
+      const adminLinks = [
+        ...teacherLinks,
+        { key: 'manage-users', label: 'Manage Users', icon: 'Users' },
+        { key: 'reports', label: 'Reports', icon: 'BarChart' }
+      ];
+
+      const links = user.role === 'admin' ? adminLinks : user.role === 'teacher' ? teacherLinks : studentLinks;
+
+      return (
+        <aside className="w-64 bg-gray-800 bg-opacity-50 glass h-screen fixed left-0 top-0 pt-20 overflow-y-auto">
+          <nav className="mt-6">
+            {links.map((link) => (
+              <button
+                key={link.key}
+                onClick={() => setActive(link.key)}
+                className={`w-full text-left px-6 py-3 text-gray-300 hover:text-white sidebar-link transition flex items-center space-x-3 ${
+                  active === link.key ? 'text-white bg-white bg-opacity-10 border-l-4 border-purple-400' : ''
+                }`}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  {link.icon === 'LayoutDashboard' && <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />}
+                  {link.icon === 'BookOpen' && <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />}
+                  {link.icon === 'Clipboard' && <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />}
+                  {link.icon === 'Award' && <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />}
+                  {link.icon === 'MessageSquare' && <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />}
+                  {link.icon === 'PlusCircle' && <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />}
+                  {link.icon === 'FileCheck' && <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />}
+                  {link.icon === 'Users' && <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z" />}
+                  {link.icon === 'BarChart' && <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />}
+                </svg>
+                <span>{link.label}</span>
+              </button>
+            ))}
+          </nav>
+        </aside>
+      );
+    };
+
+    const Dashboard = ({ user }) => (
+      <div className="p-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          <div className="bg-gradient-to-br from-blue-500 to-blue-700 p-6 rounded-2xl card-hover">
+            <div className="text-2xl font-bold">{user.role === 'student' ? mockCourses.filter(c => c.enrolled).length : user.role === 'teacher' ? 3 : 15}</div>
+            <div className="text-blue-100">Courses</div>
+          </div>
+          <div className="bg-gradient-to-br from-green-500 to-green-700 p-6 rounded-2xl card-hover">
+            <div className="text-2xl font-bold">{user.role === 'student' ? mockAssignments.filter(a => a.submitted).length : 24}</div>
+            <div className="text-green-100">Submitted</div>
+          </div>
+          <div className="bg-gradient-to-br from-purple-500 to-purple-700 p-6 rounded-2xl card-hover">
+            <div className="text-2xl font-bold">{user.role === 'student' ? 'A' : '42'}</div>
+            <div className="text-purple-100">{user.role === 'student' ? 'Avg Grade' : 'Students'}</div>
+          </div>
+          <div className="bg-gradient-to-br from-orange-500 to-orange-700 p-6 rounded-2xl card-hover">
+            <div className="text-2xl font-bold">{user.role === 'student' ? mockMessages.filter(m => !m.read).length : 7}</div>
+            <div className="text-orange-100">Unread</div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="bg-gray-800 rounded-2xl p-6 glass">
+            <h3 className="text-xl font-bold mb-4">Recent Activity</h3>
+            <div className="space-y-4">
+              {mockAssignments.slice(0, 2).map((assign) => (
+                <div key={assign.id} className="flex justify-between items-center p-3 bg-gray-700 rounded-lg">
+                  <div>
+                    <div className="font-medium">{assign.title}</div>
+                    <div className="text-sm text-gray-400">Due: {assign.due}</div>
+                  </div>
+                  <div className={`px-3 py-1 rounded-full text-xs font-medium ${
+                    assign.submitted ? 'bg-green-900 text-green-200' : 'bg-yellow-900 text-yellow-200'
+                  }`}>
+                    {assign.submitted ? 'Submitted' : 'Pending'}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-gray-800 rounded-2xl p-6 glass">
+            <h3 className="text-xl font-bold mb-4">Upcoming Deadlines</h3>
+            <div className="space-y-4">
+              {mockAssignments.filter(a => !a.submitted).map((assign) => (
+                <div key={assign.id} className="flex items-center p-3 bg-red-900 bg-opacity-30 border border-red-800 rounded-lg">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-red-400 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <div>
+                    <div className="font-medium text-red-200">{assign.title}</div>
+                    <div className="text-sm text-red-400">Due in 5 days</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+
+    const Courses = ({ user }) => (
+      <div className="p-8">
+        <h2 className="text-2xl font-bold mb-6">My Courses</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {mockCourses.filter(c => user.role === 'admin' || c.enrolled).map((course) => (
+            <div key={course.id} className="bg-gray-800 rounded-2xl p-6 card-hover glass">
+              <div className="flex justify-between items-start mb-4">
+                <h3 className="text-xl font-bold">{course.title}</h3>
+                <span className="text-sm bg-purple-900 px-2 py-1 rounded">{course.code}</span>
+              </div>
+              <p className="text-gray-400 mb-4">Instructor: {course.teacher}</p>
+              {course.progress > 0 && (
+                <div className="mb-4">
+                  <div className="flex justify-between text-sm mb-1">
+                    <span>Progress</span>
+                    <span>{course.progress}%</span>
+                  </div>
+                  <div className="w-full bg-gray-700 rounded-full h-2">
+                    <div className="bg-gradient-to-r from-blue-500 to-purple-500 h-2 rounded-full" style={{width: `${course.progress}%`}}></div>
+                  </div>
+                </div>
+              )}
+              <button className="w-full bg-gradient-to-r from-blue-500 to-purple-600 py-2 rounded-lg font-medium hover:from-blue-600 hover:to-purple-700 transition">
+                {course.progress === 0 ? 'Enroll Now' : 'Continue Learning'}
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+
+    const Assignments = ({ user }) => (
+      <div className="p-8">
+        <h2 className="text-2xl font-bold mb-6">Assignments</h2>
+        <div className="bg-gray-800 rounded-2xl glass overflow-hidden">
+          <table className="w-full">
+            <thead className="bg-gray-700">
+              <tr>
+                <th className="text-left p-4">Title</th>
+                <th className="text-left p-4">Course</th>
+                <th className="text-left p-4">Due Date</th>
+                <th className="text-left p-4">Status</th>
+                <th className="text-left p-4">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-700">
+              {mockAssignments.map((assign) => (
+                <tr key={assign.id} className="hover:bg-gray-700 transition">
+                  <td className="p-4">{assign.title}</td>
+                  <td className="p-4">{assign.course}</td>
+                  <td className="p-4">{assign.due}</td>
+                  <td className="p-4">
+                    <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                      assign.submitted ? 'bg-green-900 text-green-200' : 'bg-yellow-900 text-yellow-200'
+                    }`}>
+                      {assign.submitted ? 'Submitted' : 'Pending'}
+                    </span>
+                  </td>
+                  <td className="p-4">
+                    <button className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
+                      assign.submitted ? 'bg-gray-600 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'
+                    }`}>
+                      {assign.submitted ? 'View' : 'Submit'}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+
+    const Grades = () => (
+      <div className="p-8">
+        <h2 className="text-2xl font-bold mb-6">Grades & Feedback</h2>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="bg-gray-800 rounded-2xl p-6 glass">
+            <h3 className="text-xl font-bold mb-4">Recent Grades</h3>
+            <div className="space-y-4">
+              {mockGrades.map((grade, index) => (
+                <div key={index} className="p-4 bg-gray-700 rounded-lg">
+                  <div className="flex justify-between items-center mb-2">
+                    <div className="font-medium">{grade.title}</div>
+                    <div className="text-lg font-bold text-green-400">{grade.score}/{grade.max}</div>
+                  </div>
+                  <div className="text-sm text-gray-400">{grade.feedback}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="bg-gray-800 rounded-2xl p-6 glass">
+            <h3 className="text-xl font-bold mb-4">Performance Overview</h3>
+            <div className="flex items-center justify-center h-40">
+              <div className="text-center">
+                <div className="text-4xl font-bold bg-gradient-to-r from-green-400 to-blue-500 bg-clip-text text-transparent">86.5%</div>
+                <div className="text-gray-400">Average Score</div>
+                <div className="w-32 h-32 mx-auto mt-4 relative">
+                  <svg className="w-32 h-32 transform -rotate-90" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="45" stroke="rgba(255,255,255,0.1)" strokeWidth="10" fill="none"/>
+                    <circle cx="50" cy="50" r="45" stroke="url(#gradient)" strokeWidth="10" fill="none"
+                            strokeDasharray={`${2 * Math.PI * 45 * 0.865} ${2 * Math.PI * 45 * 0.135}`}
+                            strokeLinecap="round"/>
+                    <defs>
+                      <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor="#4ade80"/>
+                        <stop offset="100%" stopColor="#3b82f6"/>
+                      </linearGradient>
+                    </defs>
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+
+    const Messages = () => (
+      <div className="p-8">
+        <h2 className="text-2xl font-bold mb-6">Messages</h2>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-1">
+            <div className="bg-gray-800 rounded-2xl p-4 glass h-96 overflow-y-auto">
+              {mockMessages.map((msg) => (
+                <div key={msg.id} className={`p-3 mb-2 rounded-lg cursor-pointer transition ${
+                  msg.read ? 'hover:bg-gray-700' : 'bg-blue-900 bg-opacity-30 border-l-4 border-blue-400'
+                }`}>
+                  <div className="font-medium">{msg.from}</div>
+                  <div className="text-sm text-gray-400 truncate">{msg.subject}</div>
+                  <div className="text-xs text-gray-500">{msg.time}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="lg:col-span-2">
+            <div className="bg-gray-800 rounded-2xl p-6 glass h-96 flex flex-col">
+              <div className="flex-1 overflow-y-auto mb-4 p-4 bg-gray-700 rounded-lg">
+                <div className="mb-4">
+                  <div className="font-bold">Dr. Hisham Tata</div>
+                  <div className="text-sm text-gray-400">2 hours ago</div>
+                  <p className="mt-2">Your project proposal looks great! I've reviewed your architecture and it's solid. Just make sure to include error handling in your API routes. Looking forward to the final submission.</p>
+                </div>
+                <div className="text-right text-sm text-gray-500">You • 1 hour ago</div>
+                <div className="bg-blue-900 bg-opacity-30 p-3 rounded-lg inline-block ml-auto">
+                  Thank you for the feedback! I'll make sure to improve the error handling.
+                </div>
+              </div>
+              <div className="border-t border-gray-700 pt-4">
+                <textarea className="w-full bg-gray-700 rounded-lg p-3 resize-none" rows="3" placeholder="Type your message..."></textarea>
+                <button className="mt-2 bg-blue-600 hover:bg-blue-700 px-6 py-2 rounded-lg font-medium">
+                  Send
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+
+    const CreateCourse = () => (
+      <div className="p-8">
+        <h2 className="text-2xl font-bold mb-6">Create New Course</h2>
+        <div className="max-w-2xl mx-auto bg-gray-800 rounded-2xl p-8 glass">
+          <form className="space-y-6">
+            <div>
+              <label className="block text-sm font-medium mb-2">Course Title</label>
+              <input type="text" className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 focus:outline-none focus:border-purple-500" placeholder="Enter course title"/>
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">Course Code</label>
+              <input type="text" className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 focus:outline-none focus:border-purple-500" placeholder="e.g., CS401"/>
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">Description</label>
+              <textarea rows="4" className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 focus:outline-none focus:border-purple-500" placeholder="Describe your course..."></textarea>
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">Upload Syllabus (PDF)</label>
+              <input type="file" className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3"/>
+            </div>
+            <div className="flex space-x-4 pt-4">
+              <button type="button" className="flex-1 bg-gray-600 hover:bg-gray-700 py-3 rounded-lg font-medium transition">
+                Cancel
+              </button>
+              <button type="submit" className="flex-1 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 py-3 rounded-lg font-medium transition">
+                Create Course
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+
+    const GradeSubmissions = () => (
+      <div className="p-8">
+        <h2 className="text-2xl font-bold mb-6">Grade Student Work</h2>
+        <div className="bg-gray-800 rounded-2xl glass overflow-hidden">
+          <table className="w-full">
+            <thead className="bg-gray-700">
+              <tr>
+                <th className="text-left p-4">Student</th>
+                <th className="text-left p-4">Assignment</th>
+                <th className="text-left p-4">Submitted</th>
+                <th className="text-left p-4">Status</th>
+                <th className="text-left p-4">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-700">
+              {[
+                { student: 'Abubakar Almansur', assignment: 'React Final Project', submitted: '2025-04-25', status: 'Pending' },
+                { student: 'Muhammad Junaidu', assignment: 'ML Model Training', submitted: '2025-04-28', status: 'Pending' }
+              ].map((item, index) => (
+                <tr key={index} className="hover:bg-gray-700 transition">
+                  <td className="p-4">{item.student}</td>
+                  <td className="p-4">{item.assignment}</td>
+                  <td className="p-4">{item.submitted}</td>
+                  <td className="p-4">
+                    <span className="px-3 py-1 bg-yellow-900 text-yellow-200 rounded-full text-xs font-medium">
+                      {item.status}
+                    </span>
+                  </td>
+                  <td className="p-4">
+                    <button className="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-lg text-sm font-medium transition">
+                      Grade
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+
+    const ManageUsers = () => (
+      <div className="p-8">
+        <h2 className="text-2xl font-bold mb-6">Manage Users</h2>
+        <div className="flex justify-between mb-6">
+          <div className="flex space-x-4">
+            <button className="bg-blue-600 hover:bg-blue-700 px-6 py-2 rounded-lg font-medium transition">All Users</button>
+            <button className="bg-gray-600 hover:bg-gray-700 px-6 py-2 rounded-lg font-medium transition">Students</button>
+            <button className="bg-gray-600 hover:bg-gray-700 px-6 py-2 rounded-lg font-medium transition">Teachers</button>
+          </div>
+          <button className="bg-gradient-to-r from-green-500 to-blue-600 hover:from-green-600 hover:to-blue-700 px-6 py-2 rounded-lg font-medium transition flex items-center space-x-2">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+            </svg>
+            <span>Add User</span>
+          </button>
+        </div>
+        <div className="bg-gray-800 rounded-2xl glass overflow-hidden">
+          <table className="w-full">
+            <thead className="bg-gray-700">
+              <tr>
+                <th className="text-left p-4">Name</th>
+                <th className="text-left p-4">Email</th>
+                <th className="text-left p-4">Role</th>
+                <th className="text-left p-4">Status</th>
+                <th className="text-left p-4">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-700">
+              {Object.values(mockUsers).map((user) => (
+                <tr key={user.id} className="hover:bg-gray-700 transition">
+                  <td className="p-4">{user.name}</td>
+                  <td className="p-4">{user.email}</td>
+                  <td className="p-4 capitalize">{user.role}</td>
+                  <td className="p-4">
+                    <span className="px-3 py-1 bg-green-900 text-green-200 rounded-full text-xs font-medium">
+                      Active
+                    </span>
+                  </td>
+                  <td className="p-4">
+                    <button className="text-red-400 hover:text-red-300 text-sm font-medium">Remove</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+
+    const Reports = () => (
+      <div className="p-8">
+        <h2 className="text-2xl font-bold mb-6">System Reports</h2>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="bg-gray-800 rounded-2xl p-6 glass">
+            <h3 className="text-xl font-bold mb-4">Student Engagement</h3>
+            <div className="h-64 flex items-center justify-center">
+              <div className="text-center">
+                <div className="text-3xl font-bold text-blue-400">89%</div>
+                <div className="text-gray-400">Average Login Rate</div>
+                <div className="mt-4 text-sm text-gray-500">Last 30 days</div>
+              </div>
+            </div>
+          </div>
+          <div className="bg-gray-800 rounded-2xl p-6 glass">
+            <h3 className="text-xl font-bold mb-4">Course Completion</h3>
+            <div className="h-64 flex items-center justify-center">
+              <div className="text-center">
+                <div className="text-3xl font-bold text-green-400">76%</div>
+                <div className="text-gray-400">Average Completion Rate</div>
+                <div className="mt-4 text-sm text-gray-500">Across all courses</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="mt-8 bg-gray-800 rounded-2xl p-6 glass">
+          <div className="flex justify-between items-center mb-6">
+            <h3 className="text-xl font-bold">Export Reports</h3>
+            <div className="flex space-x-4">
+              <button className="bg-blue-600 hover:bg-blue-700 px-6 py-2 rounded-lg font-medium transition">
+                PDF
+              </button>
+              <button className="bg-green-600 hover:bg-green-700 px-6 py-2 rounded-lg font-medium transition">
+                CSV
+              </button>
+              <button className="bg-purple-600 hover:bg-purple-700 px-6 py-2 rounded-lg font-medium transition">
+                Excel
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+
+    // Main App
+    const App = () => {
+      const [user, setUser] = React.useState(null);
+      const [activeView, setActiveView] = React.useState('dashboard');
+
+      React.useEffect(() => {
+        // Simulate login
+        const simulatedUser = mockUsers.student; // Change to teacher or admin to test
+        setUser(simulatedUser);
+      }, []);
+
+      const handleLogout = () => {
+        setUser(null);
+        alert('Logged out successfully!');
+      };
+
+      if (!user) {
+        return (
+          <div className="min-h-screen gradient-bg flex items-center justify-center">
+            <div className="bg-white bg-opacity-10 glass p-8 rounded-2xl text-center max-w-md w-full backdrop-blur-sm">
+              <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-6 font-bold text-2xl text-white">
+                LS
+              </div>
+              <h2 className="text-2xl font-bold mb-6">Welcome to LearnSphere AI</h2>
+              <p className="text-gray-300 mb-8">The next-generation e-learning platform for modern education.</p>
+              <button 
+                onClick={() => setUser(mockUsers.student)}
+                className="w-full bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 py-3 rounded-lg font-medium transition transform hover:scale-105"
+              >
+                Login as Student
+              </button>
+              <button 
+                onClick={() => setUser(mockUsers.teacher)}
+                className="w-full mt-4 bg-gradient-to-r from-green-500 to-blue-600 hover:from-green-600 hover:to-blue-700 py-3 rounded-lg font-medium transition"
+              >
+                Login as Teacher
+              </button>
+              <button 
+                onClick={() => setUser(mockUsers.admin)}
+                className="w-full mt-4 bg-gradient-to-r from-purple-500 to-pink-600 hover:from-purple-600 hover:to-pink-700 py-3 rounded-lg font-medium transition"
+              >
+                Login as Admin
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      const renderContent = () => {
+        switch (activeView) {
+          case 'dashboard': return <Dashboard user={user} />;
+          case 'courses': return <Courses user={user} />;
+          case 'assignments': return <Assignments user={user} />;
+          case 'grades': return <Grades />;
+          case 'messages': return <Messages />;
+          case 'create-course': return <CreateCourse />;
+          case 'grade-submissions': return <GradeSubmissions />;
+          case 'manage-users': return <ManageUsers />;
+          case 'reports': return <Reports />;
+          default: return <Dashboard user={user} />;
+        }
+      };
+
+      return (
+        <div className="flex min-h-screen">
+          <Sidebar user={user} active={activeView} setActive={setActiveView} />
+          <div className="ml-64 flex-1 flex flex-col">
+            <Header user={user} onLogout={handleLogout} />
+            <main className="flex-1 bg-gray-950 pt-6">
+              {renderContent()}
+            </main>
+          </div>
+        </div>
+      );
+    };
+
+    ReactDOM.render(<App />, document.getElementById('root'));
+  </script>
+</body>
+</html>
